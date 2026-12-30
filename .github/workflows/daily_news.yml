@@ -28,6 +28,22 @@ permissions:
   actions: write
 
 jobs:
+  # GitHub turns off a public repo's schedule after 60 days without repo activity, and
+  # episodes are pushed to Instakyle-clean, so they don't count. Enabling the workflow
+  # while it is still on restarts that clock. It is a separate job so it still runs on
+  # days when the agent fails.
+  keep_schedule_on:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Restart the 60-day inactivity clock
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/daily_news.yml/enable"
+
   scrape_and_script:
     runs-on: ubuntu-latest
     # Feeds + Gemini (+ optional Instakyle /news publish)

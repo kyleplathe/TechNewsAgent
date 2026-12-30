@@ -13,7 +13,7 @@ Single Node script (`tech_news_agent.ts`) pulls RSS (+ NBA.com Timberwolves embe
 
 ## Automation (GitHub Actions)
 
-Both workflows are **manual-only** (`workflow_dispatch`) — the daily cron + push triggers were removed. Trigger via **Actions → Run workflow**. Everything else about the workflows (Instakyle publish, backfill, YouTube sync) is unchanged.
+**Daily Tech News Agent** runs on a daily cron and can also be started by hand; **Publish Tech News to Instakyle** is **manual-only** (`workflow_dispatch`). Trigger via **Actions → Run workflow**. Everything else about the workflows (Instakyle publish, backfill, YouTube sync) is unchanged.
 
 ## Editorial scope
 
@@ -64,7 +64,7 @@ Target **one take ~90s** (**~85–95s** window; prompt budgets **~175–215 spok
 
 ## CI schedule
 
-`.github/workflows/daily_news.yml` is **manual-only** (`workflow_dispatch`) — the daily cron + `push` triggers were removed (run it from **Actions → Run workflow**; locally just use `npm start` / `npm run pick`). If you ever want the cron back, re-add a `schedule:` block (`0 10 * * *` ≈ **5:00 AM America/Chicago** during **CDT**; ≈ **4:00 AM** during **CST** — `0 11 * * *` for ~5:00 AM CST). The workflow sets **`actions: write`** on the `GITHUB_TOKEN` (in addition to `contents: read`) so **`upload-artifact` succeeds**; a `permissions` block with only `contents: read` leaves `actions` at `none` and artifact upload will fail. **Do not use `secrets` inside step `if:`** (GitHub rejects the workflow); gate steps with a small shell step that sets `GITHUB_OUTPUT` from `env: INSTAKYLE_PUSH_TOKEN: ${{ secrets.INSTAKYLE_PUSH_TOKEN }}`.
+`.github/workflows/daily_news.yml` runs daily (`0 10 * * *` ≈ **5:00 AM America/Chicago** during **CDT**; ≈ **4:00 AM** during **CST**) and on **Actions → Run workflow**. GitHub disables a public repo's schedule after 60 days without repo activity, and scheduled runs don't count, so the **`keep_schedule_on`** job re-enables the workflow on every scheduled run. GitHub doesn't document that this restarts the clock. If episodes stop, check whether the workflow shows as disabled in **Actions** and click **Enable workflow**; the job can't revive one that is already off. The workflow sets **`actions: write`** on the `GITHUB_TOKEN` (in addition to `contents: read`) so **`upload-artifact` succeeds**; a `permissions` block with only `contents: read` leaves `actions` at `none` and artifact upload will fail. **Do not use `secrets` inside step `if:`** (GitHub rejects the workflow); gate steps with a small shell step that sets `GITHUB_OUTPUT` from `env: INSTAKYLE_PUSH_TOKEN: ${{ secrets.INSTAKYLE_PUSH_TOKEN }}`.
 
 With **`INSTAKYLE_PUSH_TOKEN`** set, the workflow checks out **Instakyle-clean** (to seed **`manifest.json`** when needed), runs the agent, then always uploads a **`news-site-bundle`** artifact (retention 5 days). Episode JSON includes **`sourceWorkflowRunId`** / **`sourceWorkflowRunUrl`** so you can match **instakyle.tech/news** to the exact Actions run (and the email from that run).
 
